@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
         TextView title = text("Horizon Kinect", 34, TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(title);
-        col.addView(text("Usa questo tablet come secondo schermo del PC con Horizon OS. "
+        col.addView(text("Usa questo tablet o telefono come secondo schermo del PC con Horizon OS. "
                 + "Sul PC apri Horizon Kinect e premi Avvia.", 16, SUB));
 
         col.addView(section("PC trovati nella rete"));
@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
 
         col.addView(section("Come si usa"));
         col.addView(text("Tocca = clic   ·   Tieni premuto = clic destro   ·   Trascina = sposta\n"
-                + "Due dita = scorri   ·   Pulsante ⌨ = tastiera   ·   Indietro = scollega", 15, SUB));
+                + "Due dita su e giù = scorri   ·   Pizzica = zoom   ·   ⌨ = tastiera   ·   Indietro = scollega", 15, SUB));
 
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(BG);

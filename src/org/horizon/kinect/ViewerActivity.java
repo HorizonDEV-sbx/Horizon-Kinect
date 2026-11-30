@@ -232,11 +232,14 @@ public class ViewerActivity extends Activity implements Rfb.Listener {
     class FbView extends View {
         final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         final RectF dst = new RectF();
-        float scale = 1, ox, oy;
+        float scale = 1, ox, oy, fit = 1;
+        float zoom = 1;                  // zoom a due dita (utile sui telefoni): 1 = schermo intero
         // gesti
         float downX, downY, lastY;
         boolean dragging, longDone, multi;
         float scrollAcc;
+        int twoFinger;                   // 0 da decidere, 1 zoom/spostamento, 2 rotella
+        float startDist, startZoom, startCy, gfx, gfy;
         final Runnable longPress = new Runnable() {
             @Override public void run() {
                 if (dragging || multi) return;
@@ -259,9 +262,12 @@ public class ViewerActivity extends Activity implements Rfb.Listener {
             synchronized (dirty) { d.set(dirty); dirty.setEmpty(); }
             if (!d.isEmpty() && d.intersect(0, 0, rfb.width, rfb.height))
                 b.setPixels(f, d.top * rfb.width + d.left, rfb.width, d.left, d.top, d.width(), d.height());
-            scale = Math.min(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight());
-            ox = (getWidth() - b.getWidth() * scale) / 2;
-            oy = (getHeight() - b.getHeight() * scale) / 2;
+            fit = Math.min(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight());
+            scale = fit * zoom;
+            float bw = b.getWidth() * scale, bh = b.getHeight() * scale;
+            // centrato se più piccolo della vista, altrimenti senza bordi vuoti
+            ox = bw <= getWidth() ? (getWidth() - bw) / 2 : Math.max(getWidth() - bw, Math.min(0, ox));
+            oy = bh <= getHeight() ? (getHeight() - bh) / 2 : Math.max(getHeight() - bh, Math.min(0, oy));
             dst.set(ox, oy, ox + b.getWidth() * scale, oy + b.getHeight() * scale);
             c.drawBitmap(b, null, dst, paint);
         }
@@ -283,15 +289,42 @@ public class ViewerActivity extends Activity implements Rfb.Listener {
                     postDelayed(longPress, 550);
                     break;
                 }
-                case MotionEvent.ACTION_POINTER_DOWN:
+                case MotionEvent.ACTION_POINTER_DOWN: {
                     multi = true;
                     removeCallbacks(longPress);
-                    lastY = (e.getY(0) + e.getY(1)) / 2;
+                    if (dragging) {                          // un trascinamento in corso finisce qui
+                        int[] p = toFb(e.getX(0), e.getY(0));
+                        sendPointer(0, p[0], p[1]);
+                        dragging = false;
+                    }
+                    float cx = (e.getX(0) + e.getX(1)) / 2, cy = (e.getY(0) + e.getY(1)) / 2;
+                    lastY = startCy = cy;
                     scrollAcc = 0;
+                    twoFinger = 0;
+                    startDist = (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1));
+                    startZoom = zoom;
+                    gfx = (cx - ox) / scale;                 // punto dello schermo del PC sotto le dita
+                    gfy = (cy - oy) / scale;
                     break;
+                }
                 case MotionEvent.ACTION_MOVE: {
                     if (multi && e.getPointerCount() >= 2) {
-                        float y = (e.getY(0) + e.getY(1)) / 2;
+                        float cx = (e.getX(0) + e.getX(1)) / 2, cy = (e.getY(0) + e.getY(1)) / 2;
+                        float dist = (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1));
+                        if (twoFinger == 0) {
+                            if (Math.abs(dist - startDist) > dp(24)) twoFinger = 1;
+                            else if (Math.abs(cy - startCy) > dp(16)) { twoFinger = 2; lastY = cy; }
+                        }
+                        if (twoFinger == 1) {                // pizzica = zoom, sposta le dita = scorri la vista
+                            zoom = Math.max(1f, Math.min(4f, startZoom * dist / Math.max(1f, startDist)));
+                            float sc = fit * zoom;
+                            ox = cx - gfx * sc;
+                            oy = cy - gfy * sc;
+                            invalidate();
+                            break;
+                        }
+                        if (twoFinger != 2) break;
+                        float y = cy;
                         scrollAcc += y - lastY;
                         lastY = y;
                         int[] p = toFb(e.getX(0), y);

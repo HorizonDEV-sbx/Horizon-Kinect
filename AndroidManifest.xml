@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Horizon Kinect (tablet): lo schermo del tablet come secondo schermo del PC con Horizon OS -->
+<!-- Horizon Kinect: lo schermo di un tablet o di un telefono Android (5.0 o successivi) come secondo schermo del PC con Horizon OS -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.horizon.kinect"
-    android:versionCode="1"
-    android:versionName="0.2.0">
+    android:versionCode="2"
+    android:versionName="0.2.1">
 
-    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -31,6 +31,7 @@
         <activity
             android:name=".ViewerActivity"
             android:exported="false"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustNothing|stateHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
