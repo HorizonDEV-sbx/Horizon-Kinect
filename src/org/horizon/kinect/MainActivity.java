@@ -78,8 +78,8 @@ public class MainActivity extends Activity {
         host = field("Indirizzo del PC (es. 192.168.1.20)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         host.setText(prefs.getString("host", ""));
         col.addView(host);
-        code = field("Codice di 6 cifre mostrato sul PC", InputType.TYPE_CLASS_NUMBER);
-        code.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        code = field("Codice mostrato sul PC (8 cifre)", InputType.TYPE_CLASS_NUMBER);
+        code.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
         col.addView(code);
 
         TextView go = text("Collegati", 18, Color.WHITE);
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
     private void connect(String h, int port) {
         String c = code.getText().toString().trim();
         if (h.isEmpty()) { Toast.makeText(this, "Scegli un PC o scrivi il suo indirizzo", Toast.LENGTH_SHORT).show(); return; }
-        if (c.length() != 6) { Toast.makeText(this, "Scrivi il codice di 6 cifre mostrato sul PC", Toast.LENGTH_SHORT).show(); return; }
+        if (c.length() < 6 || c.length() > 8) { Toast.makeText(this, "Scrivi il codice mostrato sul PC", Toast.LENGTH_SHORT).show(); return; }
         int p = port;
         int colon = h.lastIndexOf(':');
         if (colon > 0) {
