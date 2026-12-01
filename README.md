@@ -12,8 +12,16 @@ con [Horizon OS](https://github.com/HorizonDEV-sbx/Horizon-OS).
 ## Installazione
 
 Scarica `HorizonKinect-VERSIONE.apk` dalle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases/latest),
-aprilo sul telefono e consenti l'installazione da quella app. Su Horizon OS Tablet è già installata e
-si aggiorna da qui.
+aprilo sul telefono e consenti l'installazione da quella app. Su Horizon OS Tablet è già installata.
+
+### Aggiornamenti
+
+Dalla 0.2.3 l'app si aggiorna da sola: all'apertura (al massimo ogni 6 ore) controlla le release di
+questa repo e, se c'è una versione nuova, nella sezione **Aggiornamenti** compare
+**Scarica e installa**. L'app scarica l'APK, ne controlla dimensione e SHA-256 e lo passa ad Android,
+che chiede conferma (la prima volta anche il permesso di installare app da Horizon Kinect).
+Android accetta l'aggiornamento solo se è firmato con la stessa chiave. **Cerca aggiornamenti**
+controlla subito. Per pubblicare una versione basta una release con l'asset `HorizonKinect-VERSIONE.apk`.
 
 ## Uso
 

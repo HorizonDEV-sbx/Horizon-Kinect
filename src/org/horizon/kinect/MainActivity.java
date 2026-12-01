@@ -98,6 +98,23 @@ public class MainActivity extends Activity {
         col.addView(text("Tocca = clic   ·   Tieni premuto = clic destro   ·   Trascina = sposta\n"
                 + "Due dita su e giù = scorri   ·   Pizzica = zoom   ·   ⌨ = tastiera   ·   Indietro = scollega", 15, SUB));
 
+        col.addView(section("Aggiornamenti"));
+        updText = text("Versione " + version() + ".", 15, SUB);
+        col.addView(updText);
+        updButton = text("Cerca aggiornamenti", 16, TEXT);
+        updButton.setTypeface(Typeface.DEFAULT_BOLD);
+        updButton.setGravity(Gravity.CENTER);
+        updButton.setBackground(pill(CARD, LINE));
+        updButton.setPadding(dp(26), dp(12), dp(26), dp(12));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ulp.topMargin = dp(8);
+        updButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (update != null) installUpdate(); else checkUpdate(true);
+            }
+        });
+        col.addView(updButton, ulp);
+
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(BG);
         sv.addView(col);
@@ -108,6 +125,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         startSearch();
+        if (update == null && System.currentTimeMillis() - prefs.getLong("upd_check", 0) > 6 * 3600 * 1000L) checkUpdate(false);
     }
 
     @Override
@@ -199,6 +217,81 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(10);
         list.addView(card, lp);
+    }
+
+    // ------------------------------------------------------------------ aggiornamenti
+    private TextView updText, updButton;
+    private Updater.Release update;
+    private volatile boolean updBusy;
+
+    private String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (Exception e) { return "?"; }
+    }
+
+    /** manual: l'utente ha premuto il pulsante (mostra anche "nessun aggiornamento" e gli errori). */
+    private void checkUpdate(final boolean manual) {
+        if (updBusy) return;
+        updBusy = true;
+        if (manual) updText.setText("Cerco aggiornamenti…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String msg;
+                Updater.Release r = null;
+                try {
+                    r = Updater.check(version());
+                    prefs.edit().putLong("upd_check", System.currentTimeMillis()).apply();
+                    msg = r == null ? "Versione " + version() + ": è la più recente." : null;
+                } catch (Exception e) {
+                    msg = "Versione " + version() + ". Impossibile cercare aggiornamenti: controlla la connessione a internet.";
+                }
+                final Updater.Release fr = r;
+                final String fm = msg;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    updBusy = false;
+                    if (fr != null) {
+                        update = fr;
+                        updText.setText("È disponibile Horizon Kinect " + fr.version + " (hai la " + version() + ").");
+                        updText.setTextColor(TEXT);
+                        updButton.setText("Scarica e installa " + fr.version);
+                        updButton.setTextColor(Color.WHITE);
+                        updButton.setBackground(pill(ACCENT, 0));
+                    } else if (manual) {
+                        updText.setText(fm);
+                    }
+                } });
+            }
+        }).start();
+    }
+
+    private void installUpdate() {
+        if (updBusy) return;
+        updBusy = true;
+        final Updater.Release r = update;
+        updText.setText("Scarico Horizon Kinect " + r.version + "…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String err = null;
+                try {
+                    java.io.File apk = Updater.download(MainActivity.this, r, new Updater.Progress() {
+                        @Override public void onProgress(final int pct) {
+                            runOnUiThread(new Runnable() { @Override public void run() {
+                                updText.setText("Scarico Horizon Kinect " + r.version + "… " + pct + "%");
+                            } });
+                        }
+                    });
+                    Updater.install(MainActivity.this, apk);
+                } catch (Exception e) {
+                    err = e.getMessage();
+                }
+                final String fe = err;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    updBusy = false;
+                    updText.setText(fe == null ? "Conferma l'installazione nella finestra di Android."
+                            : "Aggiornamento non riuscito" + (fe != null && !fe.isEmpty() ? " (" + fe + ")" : "") + ". Riprova.");
+                } });
+            }
+        }).start();
     }
 
     // ------------------------------------------------------------------ grafica
