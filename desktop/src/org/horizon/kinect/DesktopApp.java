@@ -21,7 +21,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class DesktopApp {
-    static final String VERSION = "0.2.4";
+    static final String VERSION = "0.2.5";
     static final String REPO = "HorizonDEV-sbx/Horizon-Kinect";
     static final int PORT = 47800;
     static final Color ACCENT = new Color(0xCC4DF0), TEXT = new Color(0xF3E6F7), SUB = new Color(0xBFA9CC),
@@ -223,10 +223,10 @@ public final class DesktopApp {
     }
 
     // ------------------------------------------------------------------ aggiornamenti
-    /** Asset della release per questo sistema: HorizonKinect-VERSIONE-mac.dmg / -windows-x64.zip */
+    /** Asset della release per questo sistema: HorizonKinect-VERSIONE-mac.dmg / -windows-setup.exe */
     static String assetSuffix() {
         String os = System.getProperty("os.name", "").toLowerCase();
-        return os.contains("mac") ? "-mac.dmg" : os.contains("win") ? "-windows-x64.zip" : null;
+        return os.contains("mac") ? "-mac.dmg" : os.contains("win") ? "-windows-setup.exe" : null;
     }
 
     private void checkUpdate(boolean manual) {

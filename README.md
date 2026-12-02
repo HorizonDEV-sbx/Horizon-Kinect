@@ -27,12 +27,15 @@ controlla subito. Per pubblicare una versione basta una release con l'asset `Hor
 
 Dalle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases) scarica:
 
-- **Mac** (macOS 11 o successivo, Apple Silicon e Intel): `HorizonKinect-VERSIONE-mac.dmg`. Aprilo e
-  trascina **Horizon Kinect** in Applicazioni. L'app non è autenticata da Apple: la prima volta macOS la
+- **Mac** (macOS 11 o successivo, Apple Silicon e Intel): `HorizonKinect-VERSIONE-mac.dmg` (aprilo e
+  trascina **Horizon Kinect** in Applicazioni) oppure `HorizonKinect-VERSIONE-mac-app.zip` (la sola
+  `Horizon Kinect.app`: estraila e spostala in Applicazioni). L'app non è autenticata da Apple: la prima volta macOS la
   blocca. Apri **Impostazioni di Sistema → Privacy e sicurezza** e premi **Apri comunque**. Quando
   macOS chiede di trovare dispositivi nella rete locale, consenti.
-- **Windows 10/11** (64 bit): `HorizonKinect-VERSIONE-windows-x64.zip`. Estrai la cartella e apri
-  **Horizon Kinect.exe**. Se compare "Windows ha protetto il PC", premi **Ulteriori informazioni →
+- **Windows 10/11** (64 bit): `HorizonKinect-VERSIONE-windows-setup.exe` installa Horizon Kinect (senza
+  permessi di amministratore) con i collegamenti nel menu Start e sul desktop; si disinstalla da
+  **Impostazioni → App**. In alternativa `HorizonKinect-VERSIONE-windows-x64.zip`: estrai la cartella e apri
+  **Horizon Kinect.exe**, senza installare. Se compare "Windows ha protetto il PC", premi **Ulteriori informazioni →
   Esegui comunque**. Se il Firewall chiede il permesso, consenti le reti private.
 
 Java è già incluso, non serve installare altro. Mouse e tastiera del Mac o del PC Windows comandano lo
@@ -84,8 +87,9 @@ Silicon con il JDK Temurin 21 e Docker:
 desktop/build.sh
 ```
 
-Crea `desktop/build/HorizonKinect-VERSIONE-mac.dmg` (con i runtime Java per Apple Silicon e Intel) e
-`HorizonKinect-VERSIONE-windows-x64.zip` (con `Horizon Kinect.exe`, compilato con MinGW). I runtime vengono
+Crea in `desktop/build/` il dmg e lo zip della `.app` per Mac (con i runtime Java per Apple Silicon e
+Intel), l'installer `-windows-setup.exe` (NSIS) e lo zip `-windows-x64.zip` (con `Horizon Kinect.exe`,
+compilato con MinGW). I runtime vengono
 ridotti con `jlink` dai JDK Temurin, scaricati una volta e controllati con lo SHA-256. La versione è
 `VERSION` in `desktop/src/org/horizon/kinect/DesktopApp.java`. Prova da capo a capo:
 `desktop/test/fake-pc.py` (un PC finto nella rete) e `DesktopTest.java`, con il server VNC di prova.

@@ -3,7 +3,9 @@
 #   desktop/build.sh
 # Produce in desktop/build/:
 #   HorizonKinect-VERSIONE-mac.dmg          app universale (Apple Silicon + Intel), Java incluso
-#   HorizonKinect-VERSIONE-windows-x64.zip  cartella con "Horizon Kinect.exe", Java incluso
+#   HorizonKinect-VERSIONE-mac-app.zip      la stessa app (Horizon Kinect.app) in uno zip
+#   HorizonKinect-VERSIONE-windows-setup.exe installer per Windows (Start, desktop, disinstallazione)
+#   HorizonKinect-VERSIONE-windows-x64.zip  cartella con "Horizon Kinect.exe", Java incluso (senza installare)
 # I runtime Java sono ridotti con jlink dai JDK Temurin della stessa versione di quello locale
 # (Windows x64 e Mac Intel vengono scaricati una volta in desktop/cache e controllati con lo SHA-256).
 set -euo pipefail
@@ -111,6 +113,7 @@ EOF
 codesign --force --deep -s - "$APP"            # firma locale (ad hoc): l'app non è autenticata da Apple
 ln -s /Applications "$OUT/mac/Applicazioni"
 hdiutil create -quiet -volname "Horizon Kinect $VER" -srcfolder "$OUT/mac" -ov -format UDZO "$OUT/HorizonKinect-$VER-mac.dmg"
+ditto -c -k --keepParent "$APP" "$OUT/HorizonKinect-$VER-mac-app.zip"   # la .app da sola, in uno zip
 
 # ---------------------------------------------------------------- Windows: cartella con l'exe, zip
 W="$OUT/windows/Horizon Kinect"
@@ -139,5 +142,9 @@ https://github.com/HorizonDEV-sbx/Horizon-Kinect
 EOF
 perl -pi -e 's/\n/\r\n/' "$W/LEGGIMI.txt"     # a capo di Windows
 (cd "$OUT/windows" && zip -qr -X "$OUT/HorizonKinect-$VER-windows-x64.zip" "Horizon Kinect")
+# installer .exe (NSIS): installa per l'utente, collegamenti in Start e sul desktop, disinstallazione
+docker run --rm --platform linux/amd64 -v "$KIN":/k horizon-kinect-desktop-tools \
+  makensis -V2 -DVER="$VER" -DSRC="/k/desktop/build/windows/Horizon Kinect" -DICON=/k/desktop/build/icons/horizon-kinect.ico \
+  -DOUT="/k/desktop/build/HorizonKinect-$VER-windows-setup.exe" /k/desktop/windows/installer.nsi
 
 ls -l "$OUT"/HorizonKinect-*
