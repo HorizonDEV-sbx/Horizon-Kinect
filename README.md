@@ -44,6 +44,8 @@ le nuove versioni e apre la pagina per scaricarle.
 
 ![Horizon Kinect su Mac](docs/kinect-mac.jpg)
 
+![La finestra del dmg](docs/kinect-mac-dmg.jpg)
+
 ## Uso
 
 1. Sul PC (Horizon OS 0.2.7 o successivo) apri **Horizon Kinect**, scegli la risoluzione e premi **Avvia**:
@@ -91,7 +93,9 @@ Crea in `desktop/build/` il dmg e lo zip della `.app` per Mac (con i runtime Jav
 Intel), l'installer `-windows-setup.exe` (NSIS) e lo zip `-windows-x64.zip` (con `Horizon Kinect.exe`,
 compilato con MinGW). I runtime vengono
 ridotti con `jlink` dai JDK Temurin, scaricati una volta e controllati con lo SHA-256. La versione è
-`VERSION` in `desktop/src/org/horizon/kinect/DesktopApp.java`. Prova da capo a capo:
+`VERSION` in `desktop/src/org/horizon/kinect/DesktopApp.java`. La finestra del dmg (sfondo disegnato da
+`desktop/mac/DmgBackground.java`, icone e dimensioni in `desktop/mac/dmg-settings.py`) è scritta con
+[dmgbuild](https://github.com/dmgbuild/dmgbuild), installato da solo in `desktop/cache/venv`. Prova da capo a capo:
 `desktop/test/fake-pc.py` (un PC finto nella rete) e `DesktopTest.java`, con il server VNC di prova.
 
 ## Licenza

@@ -111,8 +111,14 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 codesign --force --deep -s - "$APP"            # firma locale (ad hoc): l'app non è autenticata da Apple
-ln -s /Applications "$OUT/mac/Applicazioni"
-hdiutil create -quiet -volname "Horizon Kinect $VER" -srcfolder "$OUT/mac" -ov -format UDZO "$OUT/HorizonKinect-$VER-mac.dmg"
+# dmg con la finestra nello stile di Horizon: sfondo (1x e 2x per Retina), icone al loro posto, niente barre.
+# dmgbuild (in un venv in desktop/cache) scrive la vista del Finder senza aprire il Finder.
+[[ -x $CACHE/venv/bin/dmgbuild ]] || { python3 -m venv "$CACHE/venv" && "$CACHE/venv/bin/pip" install -q dmgbuild==2.0.0; }
+"$JDK/bin/java" "$HERE/mac/DmgBackground.java" "$OUT/icons/dmg-bg.png" 1
+"$JDK/bin/java" "$HERE/mac/DmgBackground.java" "$OUT/icons/dmg-bg@2x.png" 2
+tiffutil -cathidpicheck "$OUT/icons/dmg-bg.png" "$OUT/icons/dmg-bg@2x.png" -out "$OUT/icons/dmg-bg.tiff" >/dev/null
+"$CACHE/venv/bin/dmgbuild" -s "$HERE/mac/dmg-settings.py" -D "app=$APP" -D "background=$OUT/icons/dmg-bg.tiff" \
+  -D "volicon=$APP/Contents/Resources/horizon-kinect.icns" "Horizon Kinect $VER" "$OUT/HorizonKinect-$VER-mac.dmg" >/dev/null
 ditto -c -k --keepParent "$APP" "$OUT/HorizonKinect-$VER-mac-app.zip"   # la .app da sola, in uno zip
 
 # ---------------------------------------------------------------- Windows: cartella con l'exe, zip
