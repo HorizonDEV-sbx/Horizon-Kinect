@@ -1,0 +1,22 @@
+1 ICON "horizon-kinect.ico"
+1 VERSIONINFO
+FILEVERSION     @V1@,@V2@,@V3@,0
+PRODUCTVERSION  @V1@,@V2@,@V3@,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041004B0"
+    BEGIN
+      VALUE "CompanyName", "Horizon OS"
+      VALUE "FileDescription", "Horizon Kinect"
+      VALUE "FileVersion", "@VER@"
+      VALUE "ProductName", "Horizon Kinect"
+      VALUE "ProductVersion", "@VER@"
+      VALUE "OriginalFilename", "Horizon Kinect.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x410, 1200
+  END
+END
