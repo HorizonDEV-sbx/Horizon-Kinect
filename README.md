@@ -11,7 +11,7 @@ Usa lo schermo di un **telefono o tablet Android** (5.0 o successivo), di un **M
 
 ## Installazione
 
-Scarica `HorizonKinect-VERSIONE.apk` dalle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases/latest),
+Scarica `HorizonKinect-VERSIONE.apk` dalle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases) (la più recente che contiene l'APK),
 aprilo sul telefono e consenti l'installazione da quella app. Su Horizon OS Tablet è già installata.
 
 ### Aggiornamenti
@@ -25,7 +25,7 @@ controlla subito. Per pubblicare una versione basta una release con l'asset `Hor
 
 ## Mac e Windows
 
-Dalle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases/latest) scarica:
+Dalle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases) scarica:
 
 - **Mac** (macOS 11 o successivo, Apple Silicon e Intel): `HorizonKinect-VERSIONE-mac.dmg`. Aprilo e
   trascina **Horizon Kinect** in Applicazioni. L'app non è autenticata da Apple: la prima volta macOS la
