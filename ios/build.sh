@@ -24,3 +24,4 @@ IPA=HorizonKinect-$VER-ios.ipa
 rm -rf "$OUT/Payload" "$OUT/dd"
 ls -l "$OUT/$IPA"
 cat "$OUT/$IPA.sha256"
+python3 "$HERE/altstore-source.py" "$OUT/$IPA"   # sorgente AltStore: va nel commit, l'.ipa nella release v$VER

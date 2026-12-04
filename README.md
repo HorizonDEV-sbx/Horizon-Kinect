@@ -66,7 +66,16 @@ Apple ID (va bene quello gratuito). Ti servono un Mac o un PC Windows, il cavo U
 
 **Con AltStore** ([altstore.io](https://altstore.io), Mac e Windows): installa AltServer sul computer e
 da lì AltStore sul dispositivo (seguendo la guida del sito), autorizza il profilo come al punto 4 e attiva la
-Modalità sviluppatore come al punto 5. Poi apri il file `.ipa` con AltStore (**My Apps → +**).
+Modalità sviluppatore come al punto 5. Poi aggiungi la sorgente di Horizon OS: in AltStore apri
+**Sources → +** e incolla
+
+```
+https://raw.githubusercontent.com/HorizonDEV-sbx/Horizon-Kinect/main/ios/altstore-source.json
+```
+
+Nella sorgente compare **Horizon Kinect**: tocca **Free** (o **Get**) per installarlo. Da lì AltStore
+mostra anche gli aggiornamenti (**My Apps → Update**). Funziona allo stesso modo con SideStore. In
+alternativa puoi aprire il file `.ipa` scaricato con **My Apps → +**.
 
 Cose da sapere:
 
@@ -143,7 +152,10 @@ ios/build.sh
 
 Crea `ios/build/HorizonKinect-VERSIONE-ios.ipa` (con lo `.sha256`) senza firma: non servono account né
 certificati, la firma la aggiunge AltStore o Sideloadly. La versione è `MARKETING_VERSION` in
-`ios/HorizonKinect.xcodeproj/project.pbxproj`. Per provarla nel simulatore apri il progetto con Xcode e
+`ios/HorizonKinect.xcodeproj/project.pbxproj`. Lo script aggiorna anche la sorgente AltStore
+`ios/altstore-source.json` (con `ios/altstore-source.py`: versione, dimensione e SHA-256 dell'.ipa appena
+creato). Per pubblicare: commit della sorgente e release `vVERSIONE` con **quello stesso** `.ipa`
+(ogni build ha uno SHA-256 diverso, e AltStore rifiuta un file che non corrisponde). Per provarla nel simulatore apri il progetto con Xcode e
 premi ▶; `desktop/test/fake-pc.py` e il server VNC di prova vanno bene anche qui.
 
 ## Licenza

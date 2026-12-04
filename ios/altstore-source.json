@@ -1,0 +1,40 @@
+{
+  "name": "Horizon OS",
+  "identifier": "org.horizon.altstore",
+  "subtitle": "Le app di Horizon OS per iPhone e iPad",
+  "description": "Horizon Kinect: usa l'iPhone o l'iPad come secondo schermo del PC con Horizon OS.",
+  "iconURL": "https://raw.githubusercontent.com/HorizonDEV-sbx/Horizon-Kinect/main/ios/HorizonKinect/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+  "website": "https://github.com/HorizonDEV-sbx/Horizon-Kinect",
+  "tintColor": "CC4DF0",
+  "apps": [
+    {
+      "name": "Horizon Kinect",
+      "bundleIdentifier": "org.horizon.kinect",
+      "developerName": "Horizon OS",
+      "subtitle": "Il secondo schermo del PC con Horizon OS",
+      "localizedDescription": "Usa questo iPhone o iPad come secondo schermo del PC con Horizon OS. Sul PC apri Horizon Kinect e premi Avvia, poi scegli il PC che compare nell'app e scrivi il codice mostrato sul PC.\n\nTocca = clic, tieni premuto = clic destro, trascina = sposta, due dita = scorri, pizzica = zoom. Su iPad funzionano anche mouse, trackpad e tastiera collegati.",
+      "iconURL": "https://raw.githubusercontent.com/HorizonDEV-sbx/Horizon-Kinect/main/ios/HorizonKinect/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "tintColor": "CC4DF0",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "0.2.7",
+          "buildVersion": "1",
+          "date": "2026-12-04",
+          "localizedDescription": "Horizon Kinect 0.2.7 per iPhone e iPad.",
+          "downloadURL": "https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases/download/v0.2.7/HorizonKinect-0.2.7-ios.ipa",
+          "size": 313520,
+          "sha256": "8c3e8bd8adc54f18535e80043216738403f313b2dbcb9daf28879f37352a468e",
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Horizon Kinect cerca i PC con Horizon OS nella tua rete Wi-Fi e si collega al loro schermo."
+        }
+      }
+    }
+  ],
+  "news": []
+}
