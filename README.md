@@ -1,7 +1,7 @@
 # Horizon Kinect
 
-Usa lo schermo di un **telefono o tablet Android** (5.0 o successivo), di un **Mac** o di un
-**PC Windows** come **secondo schermo del PC** con [Horizon OS](https://github.com/HorizonDEV-sbx/Horizon-OS).
+Usa lo schermo di un **telefono o tablet Android** (5.0 o successivo), di un **iPhone o iPad**
+(iOS 16 o successivo), di un **Mac** o di un **PC Windows** come **secondo schermo del PC** con [Horizon OS](https://github.com/HorizonDEV-sbx/Horizon-OS).
 
 ![Il secondo schermo del PC su un tablet](docs/kinect-tablet.jpg)
 
@@ -46,11 +46,46 @@ le nuove versioni e apre la pagina per scaricarle.
 
 ![La finestra del dmg](docs/kinect-mac-dmg.jpg)
 
+## iPhone e iPad
+
+Apple permette di installare app fuori dall'App Store solo se sono firmate con un Apple ID. Per questo
+`HorizonKinect-VERSIONE-ios.ipa` (nelle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases)
+o creato con `ios/build.sh`) **non è firmato**: lo firma per te AltStore o Sideloadly con il **tuo**
+Apple ID (va bene quello gratuito). Ti servono un Mac o un PC Windows, il cavo USB e iOS/iPadOS 16 o successivo.
+
+**Con Sideloadly** ([sideloadly.io](https://sideloadly.io), Mac e Windows):
+
+1. Installa Sideloadly (su Windows anche iTunes e iCloud scaricati dal sito di Apple, non dal Microsoft Store).
+2. Collega l'iPhone o l'iPad con il cavo, sbloccalo e tocca **Autorizza** se chiede di fidarsi del computer.
+3. Trascina il file `.ipa` nella finestra di Sideloadly, scrivi il tuo Apple ID e premi **Start**. La password
+   e l'eventuale codice di verifica li chiede Sideloadly: scrivili tu (vanno solo ad Apple).
+4. Sull'iPhone/iPad apri **Impostazioni → Generali → VPN e gestione dispositivi**, tocca il tuo Apple ID
+   e poi **Autorizza**.
+5. La prima volta iOS chiede anche la **Modalità sviluppatore**: **Impostazioni → Privacy e sicurezza →
+   Modalità sviluppatore**, attivala e riavvia.
+
+**Con AltStore** ([altstore.io](https://altstore.io), Mac e Windows): installa AltServer sul computer e
+da lì AltStore sul dispositivo (seguendo la guida del sito), autorizza il profilo come al punto 4 e attiva la
+Modalità sviluppatore come al punto 5. Poi apri il file `.ipa` con AltStore (**My Apps → +**).
+
+Cose da sapere:
+
+- Con un Apple ID gratuito l'app **scade dopo 7 giorni**: per rinnovarla rifai l'installazione con
+  Sideloadly, oppure lascia fare ad AltStore, che la rinnova da solo quando il computer con AltServer è
+  acceso nella stessa rete Wi-Fi. Con un Apple ID gratuito puoi avere al massimo 3 app installate così.
+- Al primo avvio iOS chiede di **trovare dispositivi nella rete locale**: tocca **Consenti**, altrimenti
+  i PC non compaiono (si cambia in **Impostazioni → Privacy e sicurezza → Rete locale**).
+- **Aggiornamenti**: l'app controlla le release (al massimo ogni 6 ore, o subito con **Cerca
+  aggiornamenti**) e, se c'è un `HorizonKinect-VERSIONE-ios.ipa` più nuovo, apre la pagina per scaricarlo.
+  Installalo come il primo, con lo stesso Apple ID: l'app si aggiorna al posto della vecchia.
+- Sull'iPad funzionano anche mouse, trackpad e tastiera collegati; su iPhone e iPad la tastiera Bluetooth
+  manda i tasti al PC (frecce, Invio, Esc, Tab e gli altri tasti speciali compresi).
+
 ## Uso
 
 1. Sul PC (Horizon OS 0.2.7 o successivo) apri **Horizon Kinect**, scegli la risoluzione e premi **Avvia**:
    compare un codice di 8 cifre.
-2. Sul telefono (o sul Mac / PC Windows) apri **Horizon Kinect**: il PC compare da solo sulla stessa rete Wi-Fi (altrimenti
+2. Sul telefono (o sull'iPhone, iPad, Mac, PC Windows) apri **Horizon Kinect**: il PC compare da solo sulla stessa rete Wi-Fi (altrimenti
    scrivi l'indirizzo mostrato sul PC). Scrivi il codice e tocca **Collegati**.
 
 | Gesto | Effetto sul PC |
@@ -68,7 +103,9 @@ le nuove versioni e apre la pagina per scaricarle.
 Il PC crea uno schermo virtuale di Plasma con `krfb-virtualmonitor` (KDE) e lo trasmette con il
 protocollo VNC (RFB 3.8). L'app è un client VNC scritto da zero, senza librerie esterne:
 autenticazione VNC (DES, `src/.../Des.java`), codifiche ZRLE, CopyRect e Raw (`Rfb.java`).
-I PC si annunciano sulla porta UDP 47800; il telefono chiede `HZK?` in broadcast.
+I PC si annunciano sulla porta UDP 47800; il telefono chiede `HZK?` in broadcast. L'app per iPhone e
+iPad (`ios/`, Swift, stesso protocollo riscritto in `Rfb.swift` e `Des.swift`) non può mandare broadcast
+senza un permesso speciale di Apple, quindi chiede `HZK?` a ogni indirizzo della rete locale (`Discovery.swift`).
 
 La connessione non è cifrata: usala nella tua rete di casa. Il codice cambia a ogni avvio e lo
 schermo virtuale si spegne dopo 10 minuti senza dispositivi collegati.
@@ -97,6 +134,17 @@ ridotti con `jlink` dai JDK Temurin, scaricati una volta e controllati con lo SH
 `desktop/mac/DmgBackground.java`, icone e dimensioni in `desktop/mac/dmg-settings.py`) è scritta con
 [dmgbuild](https://github.com/dmgbuild/dmgbuild), installato da solo in `desktop/cache/venv`. Prova da capo a capo:
 `desktop/test/fake-pc.py` (un PC finto nella rete) e `DesktopTest.java`, con il server VNC di prova.
+
+iPhone e iPad, da un Mac con Xcode 16 o successivo (`xcode-select` deve puntare a `Xcode.app`):
+
+```bash
+ios/build.sh
+```
+
+Crea `ios/build/HorizonKinect-VERSIONE-ios.ipa` (con lo `.sha256`) senza firma: non servono account né
+certificati, la firma la aggiunge AltStore o Sideloadly. La versione è `MARKETING_VERSION` in
+`ios/HorizonKinect.xcodeproj/project.pbxproj`. Per provarla nel simulatore apri il progetto con Xcode e
+premi ▶; `desktop/test/fake-pc.py` e il server VNC di prova vanno bene anche qui.
 
 ## Licenza
 
