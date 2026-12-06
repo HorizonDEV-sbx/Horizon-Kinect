@@ -1,9 +1,12 @@
 /*
  * Client RFB (VNC) 3.3/3.7/3.8 minimo per lo schermo virtuale di krfb-virtualmonitor, come Rfb.java
- * dell'app Android. Formato pixel 32 bit little endian (BGRX); codifiche ZRLE, CopyRect, Raw e DesktopSize.
+ * dell'app Android. Formato pixel 32 bit little endian (BGRX); codifiche Tight (con JPEG),
+ * ZRLE, CopyRect, Raw e DesktopSize.
  * Socket POSIX: un thread legge (loop), una coda seriale invia mouse e tastiera.
  */
+import CoreGraphics
 import Foundation
+import ImageIO
 import zlib
 
 enum RfbError: LocalizedError {
@@ -41,9 +44,19 @@ final class Rfb {
     private var zcap = 1 << 16
     private var zpos = 0, zlen = 0
 
+    private var pace = Pace()                       // solo thread di rete, come tutto quello che segue
+    private var rxBytes = 0, rxWait = 0.0
+    private var jobs: [(data: Data, x: Int, y: Int, w: Int, h: Int)] = []   // JPEG dell'aggiornamento in corso
+    private let tz = UnsafeMutablePointer<z_stream>.allocate(capacity: 4)
+    private var tzReady = [false, false, false, false]
+
+    init() { tz.initialize(repeating: z_stream(), count: 4) }
+
     deinit {
         if fd >= 0 { Darwin.close(fd) }
         if zReady { inflateEnd(&zs) }
+        for i in 0..<4 where tzReady[i] { inflateEnd(tz + i) }
+        tz.deallocate()
         rbuf.deallocate(); zin.deallocate(); zdata.deallocate()
         fb?.deallocate()
     }
@@ -88,10 +101,7 @@ final class Rfb {
 
         // SetPixelFormat: 32 bpp, profondità 24, little endian, colore vero, R<<16 G<<8 B
         var msg: [UInt8] = [0, 0, 0, 0, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0]
-        // SetEncodings: ZRLE, CopyRect, Raw, DesktopSize
-        let enc: [Int32] = [16, 1, 0, -223]
-        msg += [2, 0, 0, UInt8(enc.count)]
-        for e in enc { msg += be32(UInt32(bitPattern: e)) }
+        msg += encodings()
         msg += updateRequest(incremental: false)
         try write(msg)
     }
@@ -107,16 +117,37 @@ final class Rfb {
     /// Legge i messaggi del server finché la connessione resta aperta.
     func loop() throws {
         while !closed {
-            let t = try u8()
+            let t = try nextMessage()
             switch t {
             case 0:
-                try frameUpdate()
-                send(updateRequest(incremental: true))   // dalla coda di invio: i messaggi non si mescolano
+                // La prossima immagine si chiede subito: il PC la prepara mentre qui si disegna questa.
+                // Dalla coda di invio: i messaggi non si mescolano.
+                send(updateRequest(incremental: true))
+                rxBytes = 0; rxWait = 0
+                if try frameUpdate() {
+                    pace.reset()
+                    send(updateRequest(incremental: false))   // nuova risoluzione: serve lo schermo intero
+                }
+                if pace.done(rxBytes, rxWait, Rfb.now()) { send(encodings()) }
             case 1: _ = try u8(); _ = try u16(); try skip(6 * (try u16()))
             case 2: break   // campanello
             case 3: try skip(3); try skip(Int(try u32()))
             default: throw RfbError.io("messaggio VNC sconosciuto: \(t)")
             }
+        }
+    }
+
+    private static func now() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+
+    /// Tipo del prossimo messaggio; nell'attesa, se lo schermo è fermo, richiede nitide le zone che non lo sono.
+    private func nextMessage() throws -> Int {
+        while true {
+            if let z = pace.refresh(Rfb.now()) {
+                send(encodings() + updateRequest(incremental: false, z.x, z.y, z.w, z.h))
+            }
+            if !pace.pending || rpos < rlen { return try u8() }
+            var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+            if poll(&p, 1, 100) != 0 { return try u8() }
         }
     }
 
@@ -145,7 +176,18 @@ final class Rfb {
     // MARK: - aggiornamenti dello schermo
 
     private func updateRequest(incremental: Bool) -> [UInt8] {
-        [3, incremental ? 1 : 0, 0, 0, 0, 0, UInt8(width >> 8 & 0xFF), UInt8(width & 0xFF), UInt8(height >> 8 & 0xFF), UInt8(height & 0xFF)]
+        updateRequest(incremental: incremental, 0, 0, width, height)
+    }
+
+    private func updateRequest(incremental: Bool, _ x: Int, _ y: Int, _ w: Int, _ h: Int) -> [UInt8] {
+        [3, incremental ? 1 : 0] + [x, y, w, h].flatMap { [UInt8($0 >> 8 & 0xFF), UInt8($0 & 0xFF)] }
+    }
+
+    /// SetEncodings: Tight con JPEG alla qualità di Pace e compressione veloce; poi ZRLE, CopyRect, Raw,
+    /// DesktopSize e LastRect.
+    private func encodings() -> [UInt8] {
+        let enc: [Int32] = [7, 16, 1, 0, -223, Int32(-32 + pace.quality), -256 + 1, -224]
+        return [2, 0, 0, UInt8(enc.count)] + enc.flatMap { be32(UInt32(bitPattern: $0)) }
     }
 
     private func resize(_ w: Int, _ h: Int) {
@@ -158,21 +200,176 @@ final class Rfb {
         onResize?(w, h)
     }
 
-    private func frameUpdate() throws {
+    /// true = la risoluzione è cambiata.
+    private func frameUpdate() throws -> Bool {
+        var resized = false
+        defer { jobs.removeAll() }
         _ = try u8()
         let n = try u16()
-        for _ in 0..<n {
+        for _ in 0..<n {   // 65535 = numero non noto, finisce con LastRect
             let x = try u16(), y = try u16(), w = try u16(), h = try u16()
             let enc = try s32()
-            if enc == -223 { resize(w, h); continue }
+            if enc == -224 { break }
+            if enc == -223 {
+                try finishJpeg()
+                resize(w, h)
+                resized = true
+                continue
+            }
             guard x + w <= width, y + h <= height else { throw RfbError.io("rettangolo fuori dallo schermo") }
             switch enc {
             case 0: try raw(x, y, w, h)
-            case 1: try copyRect(x, y, w, h)
+            case 1: try finishJpeg(); try copyRect(x, y, w, h)
+            case 7: try tight(x, y, w, h)
             case 16: try zrle(x, y, w, h)
             default: throw RfbError.io("codifica VNC non supportata: \(enc)")
             }
-            onUpdate?(x, y, w, h)
+            pace.rect(x, y, w, h)
+        }
+        try finishJpeg()
+        onUpdate?(0, 0, width, height)   // un solo disegno per immagine
+        return resized
+    }
+
+    // MARK: - Tight
+
+    /// Decodifica i JPEG in attesa su più core, direttamente nel framebuffer.
+    private func finishJpeg() throws {
+        if jobs.isEmpty { return }
+        let list = jobs, W = width, f = fb!
+        jobs.removeAll()
+        let ok = UnsafeMutablePointer<Bool>.allocate(capacity: list.count)
+        ok.initialize(repeating: false, count: list.count)
+        defer { ok.deallocate() }
+        lock.lock()
+        DispatchQueue.concurrentPerform(iterations: list.count) { i in
+            let j = list[i]
+            ok[i] = autoreleasepool { Rfb.decode(j.data, j.w, j.h, f + j.y * W + j.x, W) }
+        }
+        lock.unlock()
+        for i in 0..<list.count where !ok[i] { throw RfbError.io("immagine JPEG non valida") }
+    }
+
+    private static let srgb = CGColorSpace(name: CGColorSpace.sRGB)!   // lo stesso dei JPEG: nessuna conversione
+
+    private static func decode(_ d: Data, _ w: Int, _ h: Int, _ dst: UnsafeMutablePointer<UInt32>, _ stride: Int) -> Bool {
+        guard let src = CGImageSourceCreateWithData(d as CFData, nil),
+              let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCache: false] as CFDictionary),
+              img.width == w, img.height == h,
+              let c = CGContext(data: dst, width: w, height: h, bitsPerComponent: 8, bytesPerRow: stride * 4, space: srgb,
+                                bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue)
+        else { return false }
+        c.interpolationQuality = .none
+        c.setBlendMode(.copy)
+        c.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return true
+    }
+
+    private func compact() throws -> Int {
+        var b = try u8(), n = b & 0x7F
+        if b & 0x80 != 0 {
+            b = try u8()
+            n |= (b & 0x7F) << 7
+            if b & 0x80 != 0 { n |= try u8() << 14 }
+        }
+        return n
+    }
+
+    private func rgb() throws -> UInt32 {
+        let r = try u8(), g = try u8(), b = try u8()
+        return 0xFF000000 | UInt32(r) << 16 | UInt32(g) << 8 | UInt32(b)
+    }
+
+    private func tight(_ x: Int, _ y: Int, _ w: Int, _ h: Int) throws {
+        let ctl = try u8(), kind = ctl >> 4
+        for i in 0..<4 where ctl >> i & 1 != 0 && tzReady[i] { inflateReset(tz + i) }
+        let W = width
+        if kind == 8 {   // un solo colore
+            let c = try rgb()
+            lock.lock(); defer { lock.unlock() }
+            for j in 0..<h { (fb! + (y + j) * W + x).update(repeating: c, count: w) }
+            return
+        }
+        if kind == 9 {
+            let n = try compact()
+            guard n > 0 else { throw RfbError.io("immagine JPEG non valida") }
+            var d = Data(count: n)
+            try d.withUnsafeMutableBytes { try readExact($0.bindMemory(to: UInt8.self).baseAddress!, n) }
+            jobs.append((d, x, y, w, h))
+            return
+        }
+        if kind > 7 { throw RfbError.io("codifica Tight non supportata: \(kind)") }
+        var pal: [UInt32] = [], row = w * 3
+        if kind & 4 != 0 {
+            let flt = try u8()
+            if flt == 1 {
+                let n = try u8() + 1
+                pal = [UInt32](repeating: 0, count: 256)
+                for i in 0..<n { pal[i] = try rgb() }
+                let mono = n == 2   // due colori: un bit per pixel
+                row = mono ? (w + 7) / 8 : w
+                try tightData(kind & 3, row * h)
+                lock.lock(); defer { lock.unlock() }
+                for j in 0..<h {
+                    let o = fb! + (y + j) * W + x, p = zdata + j * row
+                    if mono {
+                        for i in 0..<w { o[i] = pal[Int(p[i >> 3] >> UInt8(7 - (i & 7)) & 1)] }
+                    } else {
+                        for i in 0..<w { o[i] = pal[Int(p[i])] }
+                    }
+                }
+                return
+            }
+            if flt != 0 { throw RfbError.io("filtro Tight non supportato: \(flt)") }
+        }
+        try tightData(kind & 3, row * h)
+        lock.lock(); defer { lock.unlock() }
+        for j in 0..<h {
+            let o = fb! + (y + j) * W + x
+            var p = zdata + j * row
+            for i in 0..<w {
+                o[i] = 0xFF000000 | UInt32(p[0]) << 16 | UInt32(p[1]) << 8 | UInt32(p[2])
+                p += 3
+            }
+        }
+    }
+
+    /// Legge in zdata i `size` byte di un rettangolo Tight (compressi se sono almeno 12).
+    private func tightData(_ id: Int, _ size: Int) throws {
+        if size > zcap {
+            zdata.deallocate()
+            zcap = size
+            zdata = UnsafeMutablePointer<UInt8>.allocate(capacity: size)
+        }
+        if size < 12 { try readExact(zdata, size); return }
+        let len = try compact()
+        if len > zinCap {
+            zin.deallocate()
+            zinCap = len
+            zin = UnsafeMutablePointer<UInt8>.allocate(capacity: len)
+        }
+        try readExact(zin, len)
+        let z = tz + id
+        if !tzReady[id] {
+            guard inflateInit_(z, zlibVersion(), Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
+                throw RfbError.io("zlib non disponibile")
+            }
+            tzReady[id] = true
+        }
+        z.pointee.next_in = zin
+        z.pointee.avail_in = uInt(len)
+        z.pointee.next_out = zdata
+        z.pointee.avail_out = uInt(size)
+        let r = inflate(z, Z_SYNC_FLUSH)
+        guard r == Z_OK || r == Z_STREAM_END, z.pointee.avail_out == 0 else { throw RfbError.io("dati Tight danneggiati") }
+        // la chiusura del blocco (sync flush) va letta ora: il flusso continua col prossimo rettangolo
+        var end: UInt8 = 0
+        withUnsafeMutablePointer(to: &end) { e in
+            while z.pointee.avail_in > 0 {
+                z.pointee.next_out = e
+                z.pointee.avail_out = 1
+                if inflate(z, Z_SYNC_FLUSH) != Z_OK { break }
+            }
         }
     }
 
@@ -331,7 +528,10 @@ final class Rfb {
                 continue
             }
             let direct = n - got >= rcap
+            let t = Rfb.now()
             let r = direct ? Darwin.read(fd, p + got, n - got) : Darwin.read(fd, rbuf, rcap)
+            rxWait += Rfb.now() - t
+            if r > 0 { rxBytes += r }
             if r < 0 && errno == EINTR { continue }
             if r <= 0 { throw RfbError.io(closed ? "chiuso" : "il PC ha chiuso la connessione") }
             if direct { got += r } else { rpos = 0; rlen = r }
@@ -355,8 +555,13 @@ final class Rfb {
         }
     }
 
-    private func u8() throws -> Int { Int(try bytes(1)[0]) }
-    private func u16() throws -> Int { let b = try bytes(2); return Int(b[0]) << 8 | Int(b[1]) }
+    private func u8() throws -> Int {
+        if rpos < rlen { rpos += 1; return Int(rbuf[rpos - 1]) }
+        var b: UInt8 = 0
+        try readExact(&b, 1)
+        return Int(b)
+    }
+    private func u16() throws -> Int { let a = try u8(); return a << 8 | (try u8()) }
     private func u32() throws -> UInt32 {
         let b = try bytes(4)
         return UInt32(b[0]) << 24 | UInt32(b[1]) << 16 | UInt32(b[2]) << 8 | UInt32(b[3])
