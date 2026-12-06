@@ -2,14 +2,16 @@
 <!-- Horizon Kinect: lo schermo di un tablet o di un telefono Android (5.0 o successivi) come secondo schermo del PC con Horizon OS -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.horizon.kinect"
-    android:versionCode="4"
-    android:versionName="0.2.3">
+    android:versionCode="5"
+    android:versionName="0.2.8">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Wi-Fi senza risparmio energetico mentre lo schermo è collegato -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- aggiornamenti dentro l'app (Android chiede sempre conferma all'utente) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

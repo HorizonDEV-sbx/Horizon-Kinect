@@ -18,6 +18,16 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.2.8",
+          "buildVersion": "1",
+          "date": "2026-12-06",
+          "localizedDescription": "Horizon Kinect 0.2.8 per iPhone e iPad.",
+          "downloadURL": "https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases/download/v0.2.8/HorizonKinect-0.2.8-ios.ipa",
+          "size": 323021,
+          "sha256": "664b77806e8612442477a993452dafc7b96d91eed6fd22bb7b259c07e1b2a095",
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.2.7",
           "buildVersion": "1",
           "date": "2026-12-04",

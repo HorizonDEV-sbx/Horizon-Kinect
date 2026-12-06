@@ -9,6 +9,9 @@ Usa lo schermo di un **telefono o tablet Android** (5.0 o successivo), di un **i
 |---|---|
 | ![Horizon Kinect su un telefono](docs/kinect-telefono.jpg) | ![Horizon Kinect sul PC](docs/kinect-pc.jpg) |
 
+> **0.2.8, molto più veloce**: fino a 60 immagini al secondo e qualità che si adatta al Wi-Fi. Per avere tutta la
+> velocità serve anche Horizon OS 0.3.3 sul PC.
+
 ## Installazione
 
 Scarica `HorizonKinect-VERSIONE.apk` dalle [release](https://github.com/HorizonDEV-sbx/Horizon-Kinect/releases) (la più recente che contiene l'APK),
