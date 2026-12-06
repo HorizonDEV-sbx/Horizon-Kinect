@@ -38,7 +38,7 @@ cp "$OUT/icons/256.png" "$OUT/res/icon.png"
 
 # ---------------------------------------------------------------- jar
 "$JDK/bin/javac" --release 17 -Xlint:-options -encoding UTF-8 -d "$OUT/classes" \
-  "$KIN/src/org/horizon/kinect/Rfb.java" "$KIN/src/org/horizon/kinect/Des.java" "$HERE"/src/org/horizon/kinect/*.java
+  "$KIN/src/org/horizon/kinect/Rfb.java" "$KIN/src/org/horizon/kinect/Pace.java" "$KIN/src/org/horizon/kinect/Des.java" "$HERE"/src/org/horizon/kinect/*.java
 "$JDK/bin/jar" --create --file "$OUT/horizon-kinect.jar" --main-class org.horizon.kinect.DesktopApp \
   -C "$OUT/classes" . -C "$OUT/res" icon.png
 

@@ -8,12 +8,15 @@ package org.horizon.kinect;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
+import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -34,11 +37,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class ViewerActivity extends Activity implements Rfb.Listener {
-    private final Rfb rfb = new Rfb();
+    private final Rfb rfb = new Rfb(new Decoder());
     private final ExecutorService tx = Executors.newSingleThreadExecutor();   // invio di tocchi e tasti
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FbView view;
@@ -47,6 +51,41 @@ public class ViewerActivity extends Activity implements Rfb.Listener {
     private Bitmap bmp;
     private final Rect dirty = new Rect();
     private volatile boolean running = true;
+    private WifiManager.WifiLock wifi;
+
+    /** JPEG con BitmapFactory; ogni thread riusa la sua bitmap. */
+    private static final class Decoder implements Rfb.Jpeg {
+        private final ThreadLocal<Bitmap> reuse = new ThreadLocal<>();
+
+        @Override public void decode(byte[] d, int w, int h, int[] fb, int off, int stride) throws IOException {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inMutable = true;
+            o.inSampleSize = 1;
+            o.inScaled = false;
+            o.inBitmap = reuse.get();
+            Bitmap b = null;
+            try {
+                b = BitmapFactory.decodeByteArray(d, 0, d.length, o);
+            } catch (IllegalArgumentException ignored) { }      // bitmap troppo piccola per questa immagine
+            if (b == null && o.inBitmap != null) {
+                o.inBitmap = null;
+                b = BitmapFactory.decodeByteArray(d, 0, d.length, o);
+            }
+            if (b == null || b.getWidth() < w || b.getHeight() < h) throw new IOException("immagine JPEG non valida");
+            b.getPixels(fb, off, stride, 0, 0, w, h);
+            reuse.set(b);
+        }
+    }
+
+    /** Wi-Fi senza risparmio energetico mentre si guarda lo schermo: le pause della radio sono scatti. */
+    private void wifiFast() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            int mode = Build.VERSION.SDK_INT >= 29 ? 4 /* FULL_LOW_LATENCY */ : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+            wifi = wm.createWifiLock(mode, "horizon-kinect");
+            wifi.acquire();
+        } catch (RuntimeException ignored) { }
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -117,6 +156,7 @@ public class ViewerActivity extends Activity implements Rfb.Listener {
 
         setContentView(root);
         immersive();
+        wifiFast();
 
         final String host = getIntent().getStringExtra("host");
         final int port = getIntent().getIntExtra("port", 5900);
@@ -150,6 +190,7 @@ public class ViewerActivity extends Activity implements Rfb.Listener {
     protected void onDestroy() {
         running = false;
         rfb.close();
+        if (wifi != null && wifi.isHeld()) wifi.release();
         tx.shutdownNow();
         super.onDestroy();
     }

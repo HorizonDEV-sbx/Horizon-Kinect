@@ -18,7 +18,7 @@ final class DesktopViewer extends JFrame implements Rfb.Listener {
     private final JFrame owner;
     private final String host, code;
     private final int port;
-    private final Rfb rfb = new Rfb();
+    private final Rfb rfb = new Rfb(DesktopViewer::jpeg);
     private final Screen screen = new Screen();
     private final Map<Integer, Integer> pressed = new HashMap<>();   // keyCode → keysym mandato
     private volatile BufferedImage image;
@@ -75,6 +75,27 @@ final class DesktopViewer extends JFrame implements Rfb.Listener {
         }, "rfb").start();
     }
 
+    // ------------------------------------------------------------------ JPEG (un lettore per thread)
+    private static final ThreadLocal<javax.imageio.ImageReader> READER =
+            ThreadLocal.withInitial(() -> javax.imageio.ImageIO.getImageReadersByFormatName("jpeg").next());
+
+    static void jpeg(byte[] data, int w, int h, int[] fb, int off, int stride) throws IOException {
+        javax.imageio.ImageReader r = READER.get();
+        r.setInput(new javax.imageio.stream.MemoryCacheImageInputStream(new java.io.ByteArrayInputStream(data)), true, true);
+        BufferedImage img = r.read(0);
+        if (img.getWidth() < w || img.getHeight() < h) throw new IOException("immagine JPEG non valida");
+        if (img.getType() != BufferedImage.TYPE_3BYTE_BGR) {
+            img.getRGB(0, 0, w, h, fb, off, stride);
+            return;
+        }
+        byte[] p = ((DataBufferByte) img.getRaster().getDataBuffer()).getData();
+        for (int j = 0; j < h; j++) {
+            int o = off + j * stride;
+            for (int i = 0, k = j * img.getWidth() * 3; i < w; i++, k += 3)
+                fb[o + i] = 0xFF000000 | (p[k + 2] & 0xFF) << 16 | (p[k + 1] & 0xFF) << 8 | (p[k] & 0xFF);
+        }
+    }
+
     // ------------------------------------------------------------------ Rfb.Listener
     @Override
     public void onResize(int w, int h) {
@@ -87,7 +108,7 @@ final class DesktopViewer extends JFrame implements Rfb.Listener {
 
     @Override
     public void onUpdate(int x, int y, int w, int h) {
-        screen.repaint(30);
+        screen.repaint();          // Swing unisce da sé i disegni in attesa
     }
 
     // ------------------------------------------------------------------ disegno
