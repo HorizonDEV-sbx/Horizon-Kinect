@@ -1,0 +1,8 @@
+# pacchetti per compilare Horizon Kinect per Linux nel sistema del tablet (tolti dopo la build)
+cmake
+g++
+make
+pkg-config
+qtbase5-dev
+qtdeclarative5-dev
+libvncserver-dev

@@ -93,6 +93,19 @@ Cose da sapere:
 - Sull'iPad funzionano anche mouse, trackpad e tastiera collegati; su iPhone e iPad la tastiera Bluetooth
   manda i tasti al PC (frecce, Invio, Esc, Tab e gli altri tasti speciali compresi).
 
+## Horizon OS Tablet (Linux)
+
+In **Horizon OS Tablet** (Ubuntu Touch) Horizon Kinect è già installato: è un'app Linux nativa
+(`linux/`, Qt 5 + libvncclient) con la stessa ricerca dei PC in rete e lo stesso codice di 8 cifre.
+Tocca = clic, tocco lungo = clic destro, trascina = sposta, due dita = scorri; ⌨ apre la tastiera.
+
+Prova automatica in Docker, con un PC finto (Xvfb + x11vnc + `desktop/test/fake-pc.py`): l'app trova il PC,
+entra con il codice e l'immagine ricevuta viene confrontata con lo schermo vero.
+
+```bash
+bash linux/test/kinect-linux-test.sh
+```
+
 ## Uso
 
 1. Sul PC (Horizon OS 0.2.7 o successivo) apri **Horizon Kinect**, scegli la risoluzione e premi **Avvia**:

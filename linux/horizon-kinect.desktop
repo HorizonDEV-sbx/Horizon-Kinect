@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Horizon Kinect
+Comment=Il tablet come secondo schermo del PC
+Comment[it]=Il tablet come secondo schermo del PC
+Exec=horizon-kinect
+Icon=/usr/share/horizon/kinect/horizon-kinect.svg
+Terminal=false
+Categories=Utility;Network;
+X-Lomiri-Touch=true
+X-Lomiri-Single-Instance=true
+X-Lomiri-Supported-Orientations=landscape
